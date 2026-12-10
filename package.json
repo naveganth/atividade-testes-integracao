@@ -1,0 +1,16 @@
+{
+  "name": "estoque-integracao",
+  "version": "1.0.0",
+  "description": "Exemplo de teste de integracao com API Express e SQLite",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.4",
+    "vitest": "^3.2.4"
+  }
+}
