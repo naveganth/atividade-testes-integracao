@@ -35,5 +35,56 @@ export function criarApp(db) {
     res.json(produto);
   });
 
+  app.post("/pedidos", (req, res) => {
+    const { produtoId, quantidade } = req.body;
+
+    if (
+      !Number.isInteger(produtoId) ||
+      !Number.isInteger(quantidade) ||
+      quantidade <= 0
+    ) {
+      return res.status(400).json({ erro: "dados do pedido invalidos" });
+    }
+
+    db.exec("BEGIN");
+
+    try {
+      const produto = db
+        .prepare("SELECT id, preco, estoque FROM produtos WHERE id = ?")
+        .get(produtoId);
+
+      if (!produto || produto.estoque < quantidade) {
+        db.exec("ROLLBACK");
+        return res.status(409).json({ erro: "estoque insuficiente" });
+      }
+
+      const total = Number((produto.preco * quantidade).toFixed(2));
+
+      const pedido = db
+        .prepare(
+          "INSERT INTO pedidos (produto_id, quantidade, total) VALUES (?, ?, ?)"
+        )
+        .run(produtoId, quantidade, total);
+
+      db.prepare("UPDATE produtos SET estoque = estoque - ? WHERE id = ?")
+        .run(quantidade, produtoId);
+
+      db.exec("COMMIT");
+
+      res.status(201).json({
+        id: Number(pedido.lastInsertRowid),
+        produtoId,
+        quantidade,
+        total
+      });
+    } catch (erro) {
+      if (db.isTransaction) {
+        db.exec("ROLLBACK");
+      }
+
+      res.status(500).json({ erro: "erro ao registrar pedido" });
+    }
+  });
+
   return app;
 }
